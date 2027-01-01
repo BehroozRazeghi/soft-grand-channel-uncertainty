@@ -1,7 +1,8 @@
 cff-version: 1.2.0
 message: "If you use material from this repository, please cite the paper."
-title: "Soft GRAND under Channel Uncertainty: Minimax Posterior-Envelope Ordering and Gallager-Exponent Preservation"
-type: software
+title: "Data and figure material for: Soft GRAND under Channel Uncertainty: Minimax Guesswork Regret and Random Coding Error Exponents"
+type: dataset
+version: "2.0"
 authors:
   - family-names: Razeghi
     given-names: Behrooz
@@ -11,7 +12,18 @@ url: "https://arxiv.org/abs/2609.29688"
 license: BSD-3-Clause
 keywords:
   - GRAND
+  - channel uncertainty
   - universal decoding
-  - conditional guesswork
+  - guesswork
   - minimax regret
   - error exponents
+preferred-citation:
+  type: article
+  title: "Soft GRAND under Channel Uncertainty: Minimax Guesswork Regret and Random Coding Error Exponents"
+  authors:
+    - family-names: Razeghi
+      given-names: Behrooz
+      orcid: "https://orcid.org/0000-0001-9568-4166"
+  journal: "arXiv preprint arXiv:2609.29688"
+  year: 2026
+  url: "https://arxiv.org/abs/2609.29688"

@@ -1,6 +1,24 @@
+"""Draw the eight figure panels of the paper from the archived data.
+
+Usage:
+    python scripts/regenerate_figures.py                               # all panels
+    python scripts/regenerate_figures.py fig_bsc_excess_exponent.pdf   # selected panels
+
+Panel (figures/)                   Figure    Data (data/)
+fig_gg_order_reversal.pdf          1(a)      ggn_order_reversal.csv
+fig_gg_rank_regret.pdf             1(b)      ggn_finite_class_regret.csv
+fig_bsc_effective_exponent.pdf     2(a)      bsc_two_channel_example.csv, bsc_exponent_vs_rate.csv
+fig_bsc_error_ratio.pdf            2(b)      bsc_two_channel_example.csv
+fig_bsc_exponent_vs_rate.pdf       3(a)      bsc_exponent_vs_rate.csv, bsc_constants.csv
+fig_bsc_excess_exponent.pdf        3(b)      bsc_excess_exponent_vs_rate.csv
+fig_gg_gallager_functions.pdf      4(a)      ggn_gallager_curve.csv, ggn_gallager_optimum.csv
+fig_gg_error_ratio.pdf             4(b)      ggn_mc_summary.csv
+
+Labels are set in Matplotlib's STIX fonts; LaTeX is not needed. Existing panels are replaced.
+"""
 from pathlib import Path
 import csv
-import shutil
+import sys
 
 import matplotlib as mpl
 mpl.use("pdf")
@@ -8,187 +26,256 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data"
-FIG = ROOT / "figures"
-
-if shutil.which("latex") is None:
-    raise RuntimeError("A LaTeX installation is required to render the figure labels.")
 
 mpl.rcParams.update({
-    "text.usetex": True,
-    "text.latex.preamble": r"\usepackage{amsmath}\usepackage{amsfonts}",
-    "font.family": "serif",
-    "font.serif": ["Times"],
-    "font.sans-serif": ["Helvetica"],
-    "font.monospace": ["Courier"],
-    "font.size": 8.0,
-    "axes.labelsize": 8.5,
-    "legend.fontsize": 7.0,
-    "xtick.labelsize": 7.5,
-    "ytick.labelsize": 7.5,
+    "text.usetex": False,
+    "font.family": "STIXGeneral",
+    "mathtext.fontset": "stix",
+    "font.size": 9.0,
+    "axes.labelsize": 9.0,
+    "legend.fontsize": 8.0,
+    "xtick.labelsize": 8.0,
+    "ytick.labelsize": 8.0,
     "lines.linewidth": 1.25,
     "lines.markersize": 4.2,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "legend.frameon": False,
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
 })
 
-PDF_METADATA = {
-    "Creator": "Soft GRAND under Channel Uncertainty",
-    "CreationDate": None,
-    "ModDate": None,
-}
+PDF_METADATA = {"Creator": "Soft GRAND under Channel Uncertainty", "CreationDate": None, "ModDate": None}
+FIGSIZE = (3.45, 2.7)
+GREY = "0.35"
 
 
 def read_csv(name):
-    with open(DATA / name, newline="") as f:
+    with open(ROOT / "data" / name, newline="") as f:
         return list(csv.DictReader(f))
 
 
-def save(fig, name):
-    fig.tight_layout()
-    fig.savefig(FIG / name, bbox_inches="tight", metadata=PDF_METADATA)
-    plt.close(fig)
+def column(rows, key):
+    return np.array([float(r[key]) for r in rows])
+
+
+def constants(name):
+    return {r["quantity"]: float(r["value"]) for r in read_csv(name)}
 
 
 def finish(ax):
-    ax.grid(True, color="0.82", linewidth=0.5, alpha=0.65)
-    ax.tick_params(direction="in")
+    ax.grid(True, color="0.85", linewidth=0.5)
+    ax.set_axisbelow(True)
+    ax.tick_params(direction="out")
 
 
-# Figure 1(a): order reversal
-rows = read_csv("ggn_order_reversal.csv")
-beta = np.array([float(r["beta"]) for r in rows])
-cost_a = np.array([float(r["cost_eA"]) for r in rows])
-cost_b = np.array([float(r["cost_eB"]) for r in rows])
-
-diff = cost_a - cost_b
-cross_idx = np.where(np.sign(diff[:-1]) != np.sign(diff[1:]))[0][0]
-x0, x1 = beta[cross_idx], beta[cross_idx + 1]
-y0, y1 = diff[cross_idx], diff[cross_idx + 1]
-beta_cross = x0 - y0 * (x1 - x0) / (y1 - y0)
-
-fig, ax = plt.subplots(figsize=(3.45, 2.65))
-ax.plot(beta, cost_a, label=r"$c_\beta(e_A)=\ell_\beta(2)$")
-ax.plot(beta, cost_b, linestyle="--", label=r"$c_\beta(e_B)=2\ell_\beta(0.6)$")
-ax.axvline(beta_cross, linestyle=":", linewidth=1.0, color="0.25")
-ax.text(beta_cross + 0.013, 2.1, rf"$\beta\approx {beta_cross:.3f}$",
-        rotation=90, va="bottom", fontsize=7.0)
-ax.set_xlabel(r"Shape parameter $\beta$")
-ax.set_ylabel(r"Correction cost $c_\beta(e)$")
-ax.legend(frameon=False, loc="upper left")
-finish(ax)
-save(fig, "fig_ggn_order_reversal.pdf")
+def fig_order_reversal():
+    rows = read_csv("ggn_order_reversal.csv")
+    beta, cost_a, cost_b = column(rows, "beta"), column(rows, "cost_eA"), column(rows, "cost_eB")
+    diff = cost_a - cost_b
+    i = np.where(np.sign(diff[:-1]) != np.sign(diff[1:]))[0][0]
+    beta_cross = beta[i] - diff[i] * (beta[i + 1] - beta[i]) / (diff[i + 1] - diff[i])
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    ax.plot(beta, cost_a, color="C0", label=r"$c_\beta(e_A)=\ell_\beta(2)$")
+    ax.plot(beta, cost_b, color="C1", linestyle="--", label=r"$c_\beta(e_B)=2\,\ell_\beta(0.6)$")
+    ax.axvline(beta_cross, linestyle=":", linewidth=1.0, color=GREY)
+    ax.text(beta_cross + 0.02, 6.6, rf"$\beta\approx{beta_cross:.3f}$", color=GREY, fontsize=8.0, va="center")
+    ax.set_xlabel(r"Shape $\beta$")
+    ax.set_ylabel(r"Cost of the noise effect")
+    ax.set_xticks([1.0, 1.25, 1.5, 1.75, 2.0])
+    ax.legend(loc="lower right")
+    finish(ax)
+    return fig
 
 
-# Figure 1(b): finite-class regret
-rows = read_csv("ggn_finite_class_regret.csv")
-n = np.array([int(r["n"]) for r in rows])
-mix = np.array([float(r["mix_excess"]) for r in rows])
-p15 = np.array([float(r["plugin_beta1p5_excess"]) for r in rows])
-p20 = np.array([float(r["plugin_beta2_excess"]) for r in rows])
-
-fig, ax = plt.subplots(figsize=(3.45, 2.65))
-ax.axhline(0.0, linewidth=1.0, color="C0", label=r"Posterior-envelope order")
-ax.plot(n, mix, marker="s", linestyle="--",
-        label=r"Equal-weight posterior-mixture order")
-ax.plot(n, p15, marker="^", linestyle="-.",
-        label=r"Plug-in order, $(\beta,\sigma)=(1.5,1)$")
-ax.plot(n, p20, marker="v", linestyle=":",
-        label=r"Plug-in order, $(\beta,\sigma)=(2,1)$")
-ax.set_xlabel(r"Blocklength $n$")
-ax.set_ylabel(r"Excess regret $\Delta\mathfrak{r}_n(\pi_n)$ (bits)")
-ax.set_xticks(n)
-ax.set_ylim(bottom=-0.08)
-ax.legend(fontsize=6.2, frameon=False, loc="upper left")
-finish(ax)
-save(fig, "fig_ggn_finite_class_regret.pdf")
+def fig_rank_regret():
+    rows = read_csv("ggn_finite_class_regret.csv")
+    n = column(rows, "n")
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    ax.plot(n, np.zeros_like(n), color="C0", marker="o", label=r"Envelope order")
+    ax.plot(n, column(rows, "mix_excess"), color="C1", marker="s", markerfacecolor="none",
+            markersize=7.0, linestyle="--", label=r"Equal-weight mixture order")
+    ax.plot(n, column(rows, "plugin_beta1p5_excess"), color="C2", marker="^", linestyle="-.",
+            label=r"Matched order of $(\beta,\sigma)=(1.5,1)$")
+    ax.plot(n, column(rows, "plugin_beta2_excess"), color="C3", marker="v", linestyle=":",
+            label=r"Matched order of $(\beta,\sigma)=(2,1)$")
+    ax.set_xlabel(r"Blocklength $n$")
+    ax.set_ylabel(r"Excess guesswork regret (bits)")
+    ax.set_xticks(n)
+    ax.set_ylim(-0.25, 4.5)
+    ax.legend(loc="upper left")
+    finish(ax)
+    return fig
 
 
-# Figure 2: tilt-containing envelope order
-rows = read_csv("ggn_tilt_closure_finite_block.csv")
-n = np.array([int(r["n"]) for r in rows])
-rank_m = np.array([float(r["normalized_log_first_moment_matched"]) for r in rows])
-rank_e = np.array([float(r["normalized_log_first_moment_envelope"]) for r in rows])
-err_m = np.array([float(r["conditional_error_matched"]) for r in rows])
-err_e = np.array([float(r["conditional_error_envelope"]) for r in rows])
-
-fig, ax = plt.subplots(figsize=(3.45, 2.62))
-ax.plot(n, rank_m, marker="o", label=r"Matched posterior order")
-ax.plot(n, rank_e, marker="s", linestyle="--",
-        label=r"$\mathcal V_{\rm tc}$-envelope order")
-ax.set_xlabel(r"Blocklength $n$")
-ax.set_ylabel(r"$\mu_n(\pi_n\mid r^n)$ (bits/use)")
-ax.set_xticks(n)
-ax.legend(frameon=False, loc="upper left")
-finish(ax)
-save(fig, "fig_ggn_tilt_closure_rank_moment.pdf")
-
-fig, ax = plt.subplots(figsize=(3.45, 2.62))
-ax.semilogy(n, err_m, marker="o", label=r"Matched posterior order")
-ax.semilogy(n, err_e, marker="s", linestyle="--",
-            label=r"$\mathcal V_{\rm tc}$-envelope order")
-ax.set_xlabel(r"Blocklength $n$")
-ax.set_ylabel(r"$\overline P_{e,\pi_n}^{(n)}(r^n)$")
-ax.set_xticks(n)
-ax.legend(frameon=False, loc="upper right")
-finish(ax)
-save(fig, "fig_ggn_tilt_closure_error.pdf")
-
-
-# Figure 3(a): Gallager benchmark
-rows = read_csv("ggn_gallager_curve.csv")
-rho = np.array([float(r["rho"]) for r in rows])
-lam = np.array([float(r["Lambda_m_bits"]) for r in rows])
-e0 = np.array([float(r["E0_bits"]) for r in rows])
-objective = np.array([float(r["E0_minus_rho_R_bits"]) for r in rows])
-
-# Continuous maximization values reported in the manuscript.
-rho_star = 0.99882
-e_r = 0.14448327
-
-fig, ax = plt.subplots(figsize=(3.45, 2.72))
-ax.plot(rho, lam, label=r"$\Lambda_{\rm m}(\rho)$")
-ax.plot(rho, e0, linestyle="--", label=r"$E_0^{\rm U}(\rho)$")
-ax.plot(rho, objective, linestyle=":",
-        label=r"$E_0^{\rm U}(\rho)-\rho R_{\rm c}$, $R_{\rm c}=1/4$")
-ax.scatter([rho_star], [e_r], s=18, color="C2", zorder=3)
-ax.annotate(rf"$E_r^{{\rm U}}(1/4)\approx {e_r:.4f}$",
-            (rho_star, e_r), xytext=(-56, 12),
-            textcoords="offset points", fontsize=7.0)
-ax.set_xlabel(r"Moment parameter $\rho$")
-ax.set_ylabel(r"Exponent functions (bits/use)")
-ax.legend(fontsize=6.4, frameon=False, loc="upper left")
-finish(ax)
-save(fig, "fig_ggn_gallager_functions.pdf")
+def fig_bsc_exponent():
+    rows = read_csv("bsc_two_channel_example.csv")
+    limits = read_csv("bsc_exponent_vs_rate.csv")
+    at_rate = next(r for r in limits if abs(float(r["rate"]) - 0.05) < 1e-9)
+    n = column(rows, "n")
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    every = 6
+    ax.plot(n, column(rows, "exponent_matched"), color="C0", marker="o", markevery=every, label=r"Matched order")
+    ax.plot(n, column(rows, "exponent_tilt"), color="C1", marker="s", markerfacecolor="none",
+            markersize=6.5, markevery=every, linestyle="--", label=r"Tilt-closed envelope order")
+    ax.plot(n, column(rows, "exponent_merged_lower"), color="C2", marker="^", markevery=every,
+            linestyle="-.", label=r"Merged order")
+    ax.plot(n, column(rows, "exponent_minimax_orders_upper"), color="0.15", linestyle=(0, (5, 1.5, 1, 1.5, 1, 1.5)),
+            label=r"Bound, minimax-regret orders")
+    ax.plot(n, column(rows, "exponent_envelope"), color="C3", marker="v", markevery=every,
+            linestyle=":", label=r"Two-channel envelope order")
+    for key, text, x, ha in (("Er_matched", r"$E_r(0.05;W_{0.1})=%.3f$", 300, "right"),
+                             ("E_envelope", r"$E_{\rm env}=%.3f$", 300, "right")):
+        value = float(at_rate[key])
+        ax.axhline(value, color=GREY, linewidth=0.8)
+        ax.text(x, value - 0.006, text % value, color=GREY, fontsize=8.0, va="top", ha=ha)
+    ax.set_xlabel(r"Blocklength $n$")
+    ax.set_ylabel(r"Effective exponent (bits)")
+    ax.set_xticks([15, 100, 200, 300])
+    ax.set_ylim(0.1, 0.52)
+    ax.legend(loc="upper right")
+    finish(ax)
+    return fig
 
 
-# Figure 3(b): channel-averaged effective exponents
-rows = read_csv("ggn_channel_averaged_exponent_mc.csv")
-n = np.array([int(r["n"]) for r in rows], dtype=float)
+def fig_bsc_ratio():
+    rows = read_csv("bsc_two_channel_example.csv")
+    n = column(rows, "n")
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    every = 6
+    ax.semilogy(n, column(rows, "ratio_tilt"), color="C1", marker="s", markerfacecolor="none",
+                markersize=6.5, markevery=every, linestyle="--", label=r"Tilt-closed envelope order")
+    ax.semilogy(n, column(rows, "ratio_merged_upper"), color="C2", marker="^", markevery=every,
+                linestyle="-.", label=r"Merged order")
+    ax.semilogy(n, 10.0 ** column(rows, "log10_ratio_minimax_orders_lower"), color="0.15",
+                linestyle=(0, (5, 1.5, 1, 1.5, 1, 1.5)), label=r"Bound, minimax-regret orders")
+    ax.semilogy(n, 10.0 ** column(rows, "log10_ratio_envelope"), color="C3", marker="v",
+                markevery=every, linestyle=":", label=r"Two-channel envelope order")
+    ax.set_xlabel(r"Blocklength $n$")
+    ax.set_ylabel(r"Error probability / matched")
+    ax.set_xticks([15, 100, 200, 300])
+    ax.set_ylim(0.5, 1e13)
+    ax.set_yticks([1, 1e3, 1e6, 1e9, 1e12])
+    ax.legend(loc="upper left")
+    finish(ax)
+    return fig
 
-fig, ax = plt.subplots(figsize=(3.45, 2.72))
-handles = []
-for key, marker, ls, color, offset, display in (
-    ("matched", "o", "-", "C0", -0.08, r"Matched posterior order"),
-    ("envelope", "s", "--", "C1", 0.08, r"$\mathcal V_{\rm exp}$-envelope order"),
-):
-    y = np.array([float(r[f"exponent_{key}"]) for r in rows])
-    lo = np.array([float(r[f"exponent_{key}_ci95_low"]) for r in rows])
-    hi = np.array([float(r[f"exponent_{key}_ci95_high"]) for r in rows])
-    ax.plot(n, y, linestyle=ls, color=color, linewidth=1.1, zorder=1)
-    h = ax.errorbar(n + offset, y, yerr=np.vstack((y - lo, hi - y)),
-                    marker=marker, markersize=3.2, linestyle="none",
-                    color=color, capsize=3.5, capthick=1.0,
-                    elinewidth=1.1, label=display, zorder=3)
-    handles.append(h)
 
-handles.append(ax.axhline(e_r, linestyle=":", linewidth=1.0, color="C2",
-                          label=r"$E_r^{\rm U}(1/4)$ (asymptotic)"))
-ax.set_xlabel(r"Blocklength $n$")
-ax.set_ylabel(r"Effective exponent $\widehat E_{\pi_n}^{(n)}$ (bits/use)")
-ax.set_xticks(n)
-ax.legend(handles=handles, fontsize=6.2, frameon=False, loc="upper right")
-finish(ax)
-save(fig, "fig_ggn_channel_averaged_exponent.pdf")
+def fig_bsc_rate():
+    rows = read_csv("bsc_exponent_vs_rate.csv")
+    c = constants("bsc_constants.csv")
+    rate = column(rows, "rate")
+    er, env, bound = column(rows, "Er_matched"), column(rows, "E_envelope"), column(rows, "bound_minimax_orders")
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    ax.plot(rate, er, color="C0", label=r"Matched order, $E_r(R;W_{0.1})$")
+    below = rate <= c["R_minimax_loss"]
+    ax.plot(rate[below], bound[below], color="0.15", linestyle=(0, (5, 1.5, 1, 1.5, 1, 1.5)),
+            label=r"Best order with minimax regret")
+    ax.plot(rate, env, color="C3", linestyle=":", linewidth=1.6, label=r"Two-channel envelope order")
+    for x, text in ((c["R_minimax_loss"], r"$R_{\rm mm}$"), (c["R_0"], r"$R_0$")):   # values in the caption
+        ax.axvline(x, color=GREY, linewidth=0.8, linestyle=":")
+        ax.text(x + 0.006, 0.205, text, color=GREY, fontsize=8.0, va="center", ha="left")
+    ax.set_xlabel(r"Rate $R$ (bits per channel use)")
+    ax.set_ylabel(r"Error exponent (bits)")
+    ax.set_xlim(0.0, 0.55)
+    ax.set_ylim(0.0, 0.33)
+    ax.legend(loc="upper right")
+    finish(ax)
+    return fig
 
-print("Regenerated six manuscript figures in", FIG)
+
+def fig_bsc_excess():
+    rows = read_csv("bsc_excess_exponent_vs_rate.csv")
+    rate, er = column(rows, "rate"), column(rows, "Er_matched")
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    ax.plot(rate, er, color="C0", label=r"$\delta\leq\delta_c$: $E_r(R;W_{0.1})$")
+    curves = (("Estar_delta_0.08", r"$\delta=0.08$", "C2", (0, (4, 1.5))),
+              ("Estar_delta_0.12", r"$\delta=0.12$", "C1", (0, (1.2, 1.2))),
+              ("Estar_delta_inf", r"$\delta\geq0.1467$ (minimax regret)", "0.15", (0, (5, 1.5, 1, 1.5, 1, 1.5))))
+    for key, label, color, style in curves:      # each curve is shown where it is below E_r
+        y = column(rows, key)
+        below = y < er - 1e-9
+        ax.plot(rate[below], y[below], color=color, linestyle=style, label=label)
+    ax.set_xlabel(r"Rate $R$ (bits per channel use)")
+    ax.set_ylabel(r"Error exponent $E^{\star}\!(R,\delta)$ (bits)")
+    ax.set_xlim(0.0, 0.3)
+    ax.set_ylim(0.0, 0.33)
+    ax.legend(loc="upper right")
+    finish(ax)
+    return fig
+
+
+def fig_gallager():
+    rows = read_csv("ggn_gallager_curve.csv")
+    opt = read_csv("ggn_gallager_optimum.csv")[0]
+    rho_star, er = float(opt["rho_star"]), float(opt["Er_bits"])
+    rho = column(rows, "rho")
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    ax.plot(rho, column(rows, "Lambda_m_bits"), color="C0", label=r"$\Lambda_W(\rho)$")
+    ax.plot(rho, column(rows, "E0_bits"), color="C1", linestyle="--", label=r"$E_0(\rho;W)$")
+    ax.plot(rho, column(rows, "E0_minus_rho_R_bits"), color="C2", linestyle=":",
+            label=r"$E_0(\rho;W)-\rho R$, $R=1/4$")
+    ax.plot([rho_star], [er], marker="o", color="C2", linestyle="none")
+    ax.annotate(rf"$E_r\approx{er:.4f}$", (rho_star, er), xytext=(-52, -13),
+                textcoords="offset points", fontsize=8.0)
+    ax.set_xlabel(r"Moment order $\rho$")
+    ax.set_ylabel(r"Bits")
+    ax.set_ylim(-0.02, 0.68)
+    ax.legend(loc="upper left")
+    finish(ax)
+    return fig
+
+
+def fig_gg_ratio():
+    rows = read_csv("ggn_mc_summary.csv")
+    n = column(rows, "n")
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    handles = []
+    for key, marker, ls, color, offset, fill, name in (
+        ("envelope_class", "v", ":", "C3", -0.25, "C3", r"Envelope order of $\Theta_{\rm c}$"),
+        ("merged", "^", "-.", "C2", 0.0, "C2", r"Merged order"),
+        ("envelope_tilt", "s", "--", "C1", 0.25, "none", r"Envelope order of $\widetilde\Theta_{\rm c}$ (enlarged class)"),
+    ):
+        y = 100.0 * (column(rows, f"ratio_{key}") - 1.0)
+        half = 100.0 * 1.96 * column(rows, f"ratio_{key}_se")
+        ax.plot(n, y, linestyle=ls, color=color, linewidth=1.0, zorder=1)
+        handles.append(ax.errorbar(n + offset, y, yerr=half, marker=marker, markersize=4.5,
+                                   markerfacecolor=fill, linestyle="none", color=color,
+                                   capsize=3.0, elinewidth=1.0, label=name, zorder=3))
+    ax.set_xlabel(r"Blocklength $n$")
+    ax.set_ylabel(r"Excess error probability ($\%$ of matched)")
+    ax.set_xticks(n)
+    ax.set_ylim(0.0, 8.0)
+    ax.legend(handles=handles, loc="upper left")
+    finish(ax)
+    return fig
+
+
+FIGURES = {
+    "fig_gg_order_reversal.pdf": fig_order_reversal,
+    "fig_gg_rank_regret.pdf": fig_rank_regret,
+    "fig_bsc_effective_exponent.pdf": fig_bsc_exponent,
+    "fig_bsc_error_ratio.pdf": fig_bsc_ratio,
+    "fig_bsc_exponent_vs_rate.pdf": fig_bsc_rate,
+    "fig_bsc_excess_exponent.pdf": fig_bsc_excess,
+    "fig_gg_gallager_functions.pdf": fig_gallager,
+    "fig_gg_error_ratio.pdf": fig_gg_ratio,
+}
+
+
+def main(names):
+    unknown = [name for name in names if name not in FIGURES]
+    if unknown:
+        sys.exit("unknown panel: " + ", ".join(unknown) + "\navailable: " + ", ".join(FIGURES))
+    out = ROOT / "figures"
+    out.mkdir(exist_ok=True)
+    selected = names or list(FIGURES)
+    for name in selected:
+        fig = FIGURES[name]()
+        fig.savefig(out / name, metadata=PDF_METADATA)
+        plt.close(fig)
+    print(f"{len(selected)} panel(s) written to {out}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
