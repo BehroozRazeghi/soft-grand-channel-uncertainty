@@ -1,18 +1,18 @@
-"""Draw the eight figure panels of the paper from the archived data.
+"""Draw the eight figure panels of the paper from the files in data/, as PDF and PNG.
 
 Usage:
-    python scripts/regenerate_figures.py                               # all panels
-    python scripts/regenerate_figures.py fig_bsc_excess_exponent.pdf   # selected panels
+    python scripts/regenerate_figures.py                           # all panels
+    python scripts/regenerate_figures.py fig_bsc_excess_exponent   # selected panels
 
 Panel (figures/)                   Figure    Data (data/)
-fig_gg_order_reversal.pdf          1(a)      ggn_order_reversal.csv
-fig_gg_rank_regret.pdf             1(b)      ggn_finite_class_regret.csv
-fig_bsc_effective_exponent.pdf     2(a)      bsc_two_channel_example.csv, bsc_exponent_vs_rate.csv
-fig_bsc_error_ratio.pdf            2(b)      bsc_two_channel_example.csv
-fig_bsc_exponent_vs_rate.pdf       3(a)      bsc_exponent_vs_rate.csv, bsc_constants.csv
-fig_bsc_excess_exponent.pdf        3(b)      bsc_excess_exponent_vs_rate.csv
-fig_gg_gallager_functions.pdf      4(a)      ggn_gallager_curve.csv, ggn_gallager_optimum.csv
-fig_gg_error_ratio.pdf             4(b)      ggn_mc_summary.csv
+fig_gg_order_reversal              1(a)      ggn_order_reversal.csv
+fig_gg_rank_regret                 1(b)      ggn_finite_class_regret.csv
+fig_bsc_effective_exponent         2(a)      bsc_two_channel_example.csv, bsc_exponent_vs_rate.csv
+fig_bsc_error_ratio                2(b)      bsc_two_channel_example.csv
+fig_bsc_exponent_vs_rate           3(a)      bsc_exponent_vs_rate.csv, bsc_constants.csv
+fig_bsc_excess_exponent            3(b)      bsc_excess_exponent_vs_rate.csv
+fig_gg_gallager_functions          4(a)      ggn_gallager_curve.csv, ggn_gallager_optimum.csv
+fig_gg_error_ratio                 4(b)      ggn_mc_summary.csv
 
 Labels are set in Matplotlib's STIX fonts; LaTeX is not needed. Existing panels are replaced.
 """
@@ -252,14 +252,14 @@ def fig_gg_ratio():
 
 
 FIGURES = {
-    "fig_gg_order_reversal.pdf": fig_order_reversal,
-    "fig_gg_rank_regret.pdf": fig_rank_regret,
-    "fig_bsc_effective_exponent.pdf": fig_bsc_exponent,
-    "fig_bsc_error_ratio.pdf": fig_bsc_ratio,
-    "fig_bsc_exponent_vs_rate.pdf": fig_bsc_rate,
-    "fig_bsc_excess_exponent.pdf": fig_bsc_excess,
-    "fig_gg_gallager_functions.pdf": fig_gallager,
-    "fig_gg_error_ratio.pdf": fig_gg_ratio,
+    "fig_gg_order_reversal": fig_order_reversal,
+    "fig_gg_rank_regret": fig_rank_regret,
+    "fig_bsc_effective_exponent": fig_bsc_exponent,
+    "fig_bsc_error_ratio": fig_bsc_ratio,
+    "fig_bsc_exponent_vs_rate": fig_bsc_rate,
+    "fig_bsc_excess_exponent": fig_bsc_excess,
+    "fig_gg_gallager_functions": fig_gallager,
+    "fig_gg_error_ratio": fig_gg_ratio,
 }
 
 
@@ -272,7 +272,8 @@ def main(names):
     selected = names or list(FIGURES)
     for name in selected:
         fig = FIGURES[name]()
-        fig.savefig(out / name, metadata=PDF_METADATA)
+        fig.savefig(out / f"{name}.pdf", metadata=PDF_METADATA)
+        fig.savefig(out / f"{name}.png", dpi=300, metadata={"Software": None})
         plt.close(fig)
     print(f"{len(selected)} panel(s) written to {out}")
 

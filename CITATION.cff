@@ -1,8 +1,7 @@
 cff-version: 1.2.0
 message: "If you use material from this repository, please cite the paper."
-title: "Data and figure material for: Soft GRAND under Channel Uncertainty: Minimax Guesswork Regret and Random Coding Error Exponents"
+title: "Soft GRAND under Channel Uncertainty: Minimax Guesswork Regret and Random Coding Error Exponents"
 type: dataset
-version: "2.0"
 authors:
   - family-names: Razeghi
     given-names: Behrooz

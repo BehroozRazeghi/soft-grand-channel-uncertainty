@@ -1,6 +1,6 @@
 # Data description
 
-All logarithms, entropies, rates, regrets, and exponents are in bits. The notation is that of version 2 of [arXiv:2609.29688](https://arxiv.org/abs/2609.29688). "Exponent" in a column for a finite blocklength `n` means the effective exponent `-(1/n) log2 P`, where `P` is the error probability averaged over the uniform code ensemble (codes drawn uniformly from all codes with `M` distinct codewords). CSV files have one header line; JSON files are plain text.
+All logarithms, entropies, rates, regrets, and exponents are in bits. Notation, sections, figures, and tables are those of the paper, [arXiv:2609.29688](https://arxiv.org/abs/2609.29688). "Exponent" in a column for a finite blocklength `n` means the effective exponent `-(1/n) log2 P`, where `P` is the error probability averaged over the uniform code ensemble (codes drawn uniformly from all codes with `M` distinct codewords). CSV files have one header line; JSON files are plain text.
 
 The guessing orders are:
 
